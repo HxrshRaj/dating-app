@@ -67,6 +67,8 @@ const EMAIL = "hraj15709@gmail.com";
 /* Optional: your WhatsApp number with country code, no + or spaces (e.g. "919876543210").
    Leave "" and she can pick you from her contacts. */
 const WHATSAPP = "";
+/* Instant phone notification (free, no account): install the "ntfy" app and subscribe to this topic. */
+const NTFY_TOPIC = "harsh-date-b3f5b1e41ae3";
 
 const app = document.getElementById("app");
 let noCount = 0, dodges = 0;
@@ -201,7 +203,7 @@ async function submit(e){
   const date=v("date"),time=v("time"),place=v("place"),note=v("note");
   const err=document.getElementById("err");
   if(!date){err.textContent="Date toh choose karo na 🥺";return}
-  const btn=document.getElementById("sub");btn.disabled=true;btn.textContent="Bhej rahi hu… 💌";
+  const btn=document.getElementById("sub");btn.disabled=true;btn.textContent="Bhej rahi hu… 💌";err.textContent="";
 
   const data={
     _subject:"💖 She said YES! Date: "+fmtDate(date),
@@ -215,6 +217,9 @@ async function submit(e){
     _template:"box", _captcha:"false"
   };
   let sent=false;
+  const text=`Answer: YES 😍\nDate: ${data.Date}\nTime: ${data.Time}\nPlace: ${data.Place}\nNote: ${data.Note}\nNahi bola: ${noCount} baar · Button bhaga: ${dodges} baar`;
+  try{localStorage.setItem("dateAnswer",JSON.stringify(data))}catch(_){}
+  const ntfy=fetch("https://ntfy.sh/"+NTFY_TOPIC,{method:"POST",body:text,headers:{Title:"She said YES! 💖",Tags:"heart,tada",Priority:"high"}}).then(r=>r.ok).catch(()=>false);
   try{
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),10000);
     const res=await fetch("https://formsubmit.co/ajax/"+EMAIL,{method:"POST",signal:ctl.signal,
@@ -222,6 +227,7 @@ async function submit(e){
     clearTimeout(t);
     sent=res.ok;
   }catch(_){sent=false}
+  sent=(await ntfy)||sent;
   done(data,sent);
 }
 
@@ -241,7 +247,8 @@ function done(d,sent){
 }
 
 hearts();
-ask(0);
+let saved=null;try{saved=JSON.parse(localStorage.getItem("dateAnswer"))}catch(_){}
+if(saved&&saved.Date) done(saved,true); else ask(0);
 }
 </script>
 </body>
