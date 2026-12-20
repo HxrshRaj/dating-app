@@ -63,7 +63,7 @@ textarea{resize:vertical;min-height:70px}
    EMAIL: her answer is mailed here (free, via formsubmit.co).
    The first answer ever sent triggers an "activate" email from FormSubmit — click it once.
    Works when the page is hosted on GitHub Pages / Netlify / Vercel. */
-const EMAIL = "hraj15709@gmail.com";
+const EMAIL = "dd977251996e0ce55654c593e4185d25"; // FormSubmit alias of your Gmail (keeps your address hidden)
 /* Optional: your WhatsApp number with country code, no + or spaces (e.g. "919876543210").
    Leave "" and she can pick you from her contacts. */
 const WHATSAPP = "";
@@ -219,7 +219,7 @@ async function submit(e){
   let sent=false;
   const text=`Answer: YES 😍\nDate: ${data.Date}\nTime: ${data.Time}\nPlace: ${data.Place}\nNote: ${data.Note}\nNahi bola: ${noCount} baar · Button bhaga: ${dodges} baar`;
   try{localStorage.setItem("dateAnswer",JSON.stringify(data))}catch(_){}
-  const ntfy=fetch("https://ntfy.sh/"+NTFY_TOPIC,{method:"POST",body:text,headers:{Title:"She said YES! 💖",Tags:"heart,tada",Priority:"high"}}).then(r=>r.ok).catch(()=>false);
+  const ntfy=fetch("https://ntfy.sh/"+NTFY_TOPIC,{method:"POST",body:text,headers:{Title:"She said YES! 💖",Tags:"heart,tada",Priority:"high"},signal:AbortSignal.timeout?AbortSignal.timeout(10000):undefined}).then(r=>r.ok).catch(()=>false);
   try{
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),10000);
     const res=await fetch("https://formsubmit.co/ajax/"+EMAIL,{method:"POST",signal:ctl.signal,
