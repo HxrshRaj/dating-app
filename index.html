@@ -60,15 +60,8 @@ textarea{resize:vertical;min-height:70px}
 <script>
 {
 /* ========= SETTINGS =========
-   EMAIL: her answer is mailed here (free, via formsubmit.co).
-   The first answer ever sent triggers an "activate" email from FormSubmit — click it once.
-   Works when the page is hosted on GitHub Pages / Netlify / Vercel. */
-const EMAIL = "dd977251996e0ce55654c593e4185d25"; // FormSubmit alias of your Gmail (keeps your address hidden)
-/* Optional: your WhatsApp number with country code, no + or spaces (e.g. "919876543210").
-   Leave "" and she can pick you from her contacts. */
-const WHATSAPP = "";
-/* Instant phone notification (free, no account): install the "ntfy" app and subscribe to this topic. */
-const NTFY_TOPIC = "harsh-date-b3f5b1e41ae3";
+   Her answer opens WhatsApp straight to this number (country code + number, no +). */
+const WHATSAPP = "919717426712";
 
 const app = document.getElementById("app");
 let noCount = 0, dodges = 0;
@@ -183,7 +176,7 @@ function pickDate(){
       <label for="note">Kuch kehna hai? (optional) 💌</label>
       <textarea id="note" placeholder="Likh do…"></textarea>
       <div class="err" id="err"></div>
-      <button class="yes send" type="submit" id="sub">Submit 💘</button>
+      <button class="yes send" type="submit" id="sub">Submit 💌</button>
     </form></div>`;
   document.getElementById("f").addEventListener("submit",submit);
 }
@@ -197,58 +190,42 @@ function fmtTime(v){
   return new Date(2000,0,1,h,m).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
 }
 
-async function submit(e){
+function buildMsg(d){
+  return `Haan chalungi 😍💖\nDate: ${d.Date}\nTime: ${d.Time}\nPlace: ${d.Place}\nNote: ${d.Note}\n\n('Nahi' bola: ${d.no} baar, button pakadne ki koshish: ${d.dodges} baar 😝)`;
+}
+function waLink(d){return "https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(buildMsg(d))}
+
+function submit(e){
   e.preventDefault();
   const v=id=>document.getElementById(id).value.trim();
-  const date=v("date"),time=v("time"),place=v("place"),note=v("note");
+  const date=v("date"),time=v("time");
   const err=document.getElementById("err");
   if(!date){err.textContent="Date toh choose karo na 🥺";return}
-  const btn=document.getElementById("sub");btn.disabled=true;btn.textContent="Bhej rahi hu… 💌";err.textContent="";
-
-  const data={
-    _subject:"💖 She said YES! Date: "+fmtDate(date),
-    Answer:"YES 😍",
-    Date:fmtDate(date),
-    Time:fmtTime(time)||"—",
-    Place:place||"—",
-    Note:note||"—",
-    "Kitni baar 'nahi' bola":String(noCount),
-    "Button kitni baar bhaga":String(dodges),
-    _template:"box", _captcha:"false"
-  };
-  let sent=false;
-  const text=`Answer: YES 😍\nDate: ${data.Date}\nTime: ${data.Time}\nPlace: ${data.Place}\nNote: ${data.Note}\nNahi bola: ${noCount} baar · Button bhaga: ${dodges} baar`;
-  try{localStorage.setItem("dateAnswer",JSON.stringify(data))}catch(_){}
-  const ntfy=fetch("https://ntfy.sh/"+NTFY_TOPIC,{method:"POST",body:text,headers:{Title:"She said YES! 💖",Tags:"heart,tada",Priority:"high"},signal:AbortSignal.timeout?AbortSignal.timeout(10000):undefined}).then(r=>r.ok).catch(()=>false);
-  try{
-    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),10000);
-    const res=await fetch("https://formsubmit.co/ajax/"+EMAIL,{method:"POST",signal:ctl.signal,
-      headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)});
-    clearTimeout(t);
-    sent=res.ok;
-  }catch(_){sent=false}
-  sent=(await ntfy)||sent;
-  done(data,sent);
+  const d={Date:fmtDate(date),Time:fmtTime(time)||"—",Place:v("place")||"—",Note:v("note")||"—",no:noCount,dodges};
+  try{localStorage.setItem("dateAnswer",JSON.stringify(d))}catch(_){}
+  const url=waLink(d);
+  done(d);
+  // open WhatsApp right away (inside the tap, so phones allow it)
+  const w=window.open(url,"_blank");
+  if(!w) location.href=url;
 }
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
-function done(d,sent){
+function done(d){
   confetti(90);
-  const msg=`Haan chalungi 😍💖\nDate: ${d.Date}\nTime: ${d.Time}\nPlace: ${d.Place}\nNote: ${d.Note}`;
-  const wa=(WHATSAPP?"https://wa.me/"+WHATSAPP:"https://wa.me/")+"?text="+encodeURIComponent(msg);
   app.innerHTML=`<div class="fade">
     <div class="big">💑</div>
     <h1>Yayyy, date fixed! 💕</h1>
     <p class="sub"><b>${esc(d.Date)}</b>, ${esc(d.Time)}${d.Place!=="—"?" · "+esc(d.Place):""}<br>Ab bas ready rehna 😌✨</p>
-    ${sent?`<p class="small">Tumhara jawab pahunch gaya 💌</p>`:``}
-    <a class="wa" href="${wa}" target="_blank" rel="noopener">${sent?"WhatsApp pe bhi bata do 💬":"WhatsApp pe bhej do 💬"}</a>
+    <p class="small">WhatsApp pe message bhej dena, tabhi pakka hoga 💌</p>
+    <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener">WhatsApp pe bhejo 💬</a>
     </div>`;
 }
 
 hearts();
 let saved=null;try{saved=JSON.parse(localStorage.getItem("dateAnswer"))}catch(_){}
-if(saved&&saved.Date) done(saved,true); else ask(0);
+if(saved&&saved.Date) done(saved); else ask(0);
 }
 </script>
 </body>
