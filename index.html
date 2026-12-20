@@ -61,8 +61,9 @@ textarea{resize:vertical;min-height:52px}
 <script>
 {
 /* ========= SETTINGS =========
-   Her answer opens WhatsApp straight to this number (country code + number, no +). */
-const WHATSAPP = "919717426712";
+   Her answer is emailed to your Gmail via formsubmit.co (free).
+   This is FormSubmit's hidden alias for your address, so the email isn't visible in the code. */
+const FORM_ID = "dd977251996e0ce55654c593e4185d25";
 
 const app = document.getElementById("app");
 let noCount = 0, dodges = 0;
@@ -193,24 +194,37 @@ function fmtTime(v){
   return new Date(2000,0,1,h,m).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
 }
 
-function buildMsg(d){
-  return `Haan chalungi 😍💖\nDate: ${d.Date}\nTime: ${d.Time}\nPlace: ${d.Place}\nNote: ${d.Note}\n\n('Nahi' bola: ${d.no} baar, button pakadne ki koshish: ${d.dodges} baar 😝)`;
-}
-function waLink(d){return "https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(buildMsg(d))}
-
-function submit(e){
+async function submit(e){
   e.preventDefault();
   const v=id=>document.getElementById(id).value.trim();
   const date=v("date"),time=v("time");
-  const err=document.getElementById("err");
+  const err=document.getElementById("err"),btn=document.getElementById("sub");
   if(!date){err.textContent="Date toh choose karo na 🥺";return}
   const d={Date:fmtDate(date),Time:fmtTime(time)||"—",Place:v("place")||"—",Note:v("note")||"—",no:noCount,dodges};
-  try{localStorage.setItem("dateAnswer",JSON.stringify(d))}catch(_){}
-  const url=waLink(d);
-  done(d);
-  // open WhatsApp right away (inside the tap, so phones allow it)
-  const w=window.open(url,"_blank");
-  if(!w) location.href=url;
+  btn.disabled=true;btn.textContent="Bhej rahi hu… 💌";err.textContent="";
+  let ok=false;
+  try{
+    const res=await fetch("https://formsubmit.co/ajax/"+FORM_ID,{method:"POST",
+      signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined,
+      headers:{"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify({
+        _subject:"💖 She said YES! Date: "+d.Date,
+        Answer:"Haan chalungi 😍",
+        Date:d.Date, Time:d.Time, Place:d.Place, Note:d.Note,
+        "Kitni baar 'nahi' bola":String(d.no),
+        "Button pakadne ki koshish":String(d.dodges),
+        _template:"box", _captcha:"false"
+      })});
+    const j=await res.json().catch(()=>({}));
+    ok=res.ok && String(j.success)==="true";
+  }catch(_){ok=false}
+  if(ok){
+    try{localStorage.setItem("dateAnswer",JSON.stringify(d))}catch(_){}
+    done(d);
+  }else{
+    btn.disabled=false;btn.textContent="Phir se try karo 💌";
+    err.textContent="Oops, internet ki problem lag rahi hai 😅 Ek baar aur Submit dabao";
+  }
 }
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -220,9 +234,7 @@ function done(d){
   app.innerHTML=`<div class="fade">
     <div class="big">💑</div>
     <h1>Yayyy, date fixed! 💕</h1>
-    <p class="sub"><b>${esc(d.Date)}</b>, ${esc(d.Time)}${d.Place!=="—"?" · "+esc(d.Place):""}<br>Ab bas ready rehna 😌✨</p>
-    <p class="small">WhatsApp pe message bhej dena, tabhi pakka hoga 💌</p>
-    <a class="wa" href="${waLink(d)}" target="_blank" rel="noopener">WhatsApp pe bhejo 💬</a>
+    <p class="sub"><b>${esc(d.Date)}</b>, ${esc(d.Time)}${d.Place!=="—"?" · "+esc(d.Place):""}<br>Jawab pahunch gaya 💌 Ab bas ready rehna 😌✨</p>
     </div>`;
 }
 
