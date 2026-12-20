@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ek chhota sa sawaal</title>
+<meta name="claude:search" content="A playful romantic date-invite page in Hinglish on a pink and red background with floating hearts. It asks a question with two answers, and the 'no' button runs away from the cursor or finger until only yes is left. After yes, the visitor picks a date and time and sends the answer. Similar to the viral 'will you go on a date with me' runaway-button pages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* ====== SETTINGS: change these ====== */
+:root{color-scheme:light;--rose:#ff3d6e;--deep:#c2124a;--blush:#ffd6e2;--ink:#4a0d22;--card:rgba(255,255,255,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font:17px/1.5 "Baloo 2",system-ui,sans-serif;color:var(--ink);overflow:hidden;
+background:radial-gradient(circle at 20% 15%,#ffb3c8 0,transparent 45%),radial-gradient(circle at 85% 80%,#ff8fb0 0,transparent 50%),linear-gradient(160deg,#ffe3ec,#ff9ab8 55%,#ff5c8a);
+display:grid;place-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#hearts span{position:absolute;bottom:-60px;animation:rise linear infinite;opacity:.75;filter:drop-shadow(0 4px 6px rgba(194,18,74,.25))}
+@keyframes rise{0%{transform:translateY(0) rotate(0) scale(.8)}50%{transform:translateY(-55vh) translateX(30px) rotate(15deg) scale(1)}100%{transform:translateY(-115vh) translateX(-20px) rotate(-10deg) scale(1.1);opacity:0}}
+</style>
+<div id="hearts" aria-hidden="true"></div>
+
+<style>
+main{position:relative;z-index:2;width:min(92vw,480px);background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+border:2px solid rgba(255,255,255,.9);border-radius:32px;padding:34px 26px 30px;text-align:center;box-shadow:0 24px 60px rgba(194,18,74,.3)}
+.big{font-size:84px;line-height:1;margin-bottom:6px;display:inline-block;animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.15)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
+h1{font-family:Pacifico,cursive;font-weight:400;color:var(--deep);font-size:clamp(28px,7vw,40px);line-height:1.25;margin:8px 0 6px}
+p.sub{margin:0 0 22px;font-size:17px;color:#7a2a45}
+.row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;min-height:64px}
+button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:999px;padding:14px 26px;min-height:52px;cursor:pointer;transition:transform .2s,box-shadow .2s}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--deep);outline-offset:3px}
+.yes{background:linear-gradient(135deg,#ff5c8a,#e0115f);color:#fff;box-shadow:0 10px 24px rgba(224,17,95,.4)}
+.yes:hover{transform:translateY(-2px) scale(1.04)}
+.no{background:#fff;color:var(--deep);border:2px solid #ffb3c8}
+.no.run{position:fixed;z-index:50;transition:left .25s ease,top .25s ease,transform .25s}
+.fade{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(10px)}to{opacity:1;transform:none}}
+.shake{animation:shake .5s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+label{display:block;text-align:start;font-weight:700;margin:14px 0 6px;color:var(--deep)}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:16px;border:2px solid #ffc2d3;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:70px}
+.err{color:#b00030;font-weight:700;min-height:24px;margin-top:8px}
+.send{width:100%;margin-top:18px}
+.wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;background:#25d366;color:#fff;text-decoration:none;font-weight:800;border-radius:999px;padding:14px 22px;min-height:52px}
+.small{font-size:14px;color:#8a3a55;margin-top:12px}
+.conf{position:fixed;top:-20px;z-index:60;pointer-events:none;font-size:24px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+<main id="app" aria-live="polite"></main>
+
+<script>
+{
+/* ========= SETTINGS =========
+   EMAIL: her answer is mailed here (free, via formsubmit.co).
+   The first answer ever sent triggers an "activate" email from FormSubmit — click it once.
+   Works when the page is hosted on GitHub Pages / Netlify / Vercel. */
+const EMAIL = "hraj15709@gmail.com";
+/* Optional: your WhatsApp number with country code, no + or spaces (e.g. "919876543210").
+   Leave "" and she can pick you from her contacts. */
+const WHATSAPP = "";
+
+const app = document.getElementById("app");
+let noCount = 0, dodges = 0;
+
+const steps = [
+  {emoji:"🥺", q:"Date pe chalogi na mere saath?", sub:"Ek hi sawaal hai, dil se jawab dena 💌", yes:"Haan chalungi na 😍💖", no:"Nahi jana 😒"},
+  {emoji:"🤨", q:"Achhe se soch lo…", sub:"Main wait kar raha hu 🙃", yes:"Chalti hu 🥰", no:"Ab bhi nahi jana 🙄"},
+  {emoji:"😌", q:"Firse soch lo, mere jaisa ladka nahi milega", sub:"Seriously, limited edition hu 😎", yes:"Haan chalungi 💕", no:"Ab bhi nahi jana 😤"},
+  {emoji:"😤❤️", q:"Ab toh jana hi padega", sub:"Option toh ek hi hai na ab 😏", yes:"Chalungii 💘", no:"Ab bhi nahi chalungi", runaway:true}
+];
+
+function hearts(){
+  const box=document.getElementById("hearts"), set=["💖","💕","💗","💘","💞","🌸","❤️"];
+  for(let i=0;i<22;i++){
+    const s=document.createElement("span");
+    s.textContent=set[i%set.length];
+    s.style.left=Math.random()*100+"vw";
+    s.style.fontSize=(18+Math.random()*28)+"px";
+    s.style.animationDuration=(7+Math.random()*9)+"s";
+    s.style.animationDelay=(-Math.random()*14)+"s";
+    box.appendChild(s);
+  }
+}
+
+function confetti(n=60){
+  const set=["💖","💕","🎉","✨","🌹","💘","🥳"];
+  for(let i=0;i<n;i++){
+    const c=document.createElement("div");
+    c.className="conf"; c.textContent=set[i%set.length];
+    c.style.left=Math.random()*100+"vw";
+    c.style.animationDuration=(2+Math.random()*2.5)+"s";
+    c.style.animationDelay=(Math.random()*.6)+"s";
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),5500);
+  }
+}
+
+function clearRunners(){document.querySelectorAll(".no.run").forEach(b=>b.remove())}
+
+function ask(i){
+  clearRunners();
+  const s=steps[i];
+  app.innerHTML=`<div class="fade">
+    <div class="big">${s.emoji}</div>
+    <h1>${s.q}</h1>
+    <p class="sub">${s.sub}</p>
+    <div class="row" id="row">
+      <button class="yes" id="yesBtn">${s.yes}</button>
+      <button class="no" id="noBtn">${s.no}</button>
+    </div></div>`;
+  const yes=document.getElementById("yesBtn"), no=document.getElementById("noBtn");
+  yes.style.fontSize=(18+i*2)+"px";
+  yes.onclick=()=>pickDate();
+  if(!s.runaway){
+    no.onclick=()=>{noCount++;app.firstElementChild.classList.add("shake");setTimeout(()=>ask(i+1),350)};
+  } else {
+    makeRunaway(no);
+  }
+}
+
+function makeRunaway(btn){
+  // move it out of the card so it can roam the whole screen
+  const r=btn.getBoundingClientRect();
+  btn.classList.add("run");
+  btn.style.left=r.left+"px"; btn.style.top=r.top+"px";
+  document.body.appendChild(btn);
+  const flee=e=>{
+    if(e){e.preventDefault();e.stopPropagation();}
+    dodges++;
+    const w=btn.offsetWidth,h=btn.offsetHeight,pad=12;
+    const card=app.getBoundingClientRect();
+    let x,y,tries=0;
+    do{ // keep away from current spot and from the yes button area
+      x=pad+Math.random()*(innerWidth-w-pad*2);
+      y=pad+Math.random()*(innerHeight-h-pad*2);
+      tries++;
+    }while(tries<30 && (Math.hypot(x-parseFloat(btn.style.left),y-parseFloat(btn.style.top))<150 ||
+      (x+w>card.left && x<card.right && y+h>card.top+card.height*.55 && y<card.bottom)));
+    btn.style.left=x+"px"; btn.style.top=y+"px";
+    btn.style.transform=`rotate(${(Math.random()*30-15)|0}deg) scale(${Math.max(.6,1-dodges*.04)})`;
+    const lines=["Ab bhi nahi chalungi","Pakad ke dikhao 😜","Nahi milega 😝","Bas karo 😂","Yes daba do na 🥺","Haha nope 🏃‍♂️","Mujhe mat chhuo 🙈"];
+    btn.textContent=lines[dodges%lines.length];
+    const yes=document.getElementById("yesBtn");
+    if(yes) yes.style.transform=`scale(${Math.min(1.6,1+dodges*.05)})`;
+  };
+  ["pointerenter","pointerdown","touchstart","mousedown","focus"].forEach(ev=>btn.addEventListener(ev,flee,{passive:false}));
+  btn.addEventListener("click",flee);
+  // also flee when the cursor gets close (desktop)
+  addEventListener("pointermove",e=>{
+    if(!btn.isConnected||e.pointerType==="touch")return;
+    const b=btn.getBoundingClientRect();
+    const dx=Math.max(b.left-e.clientX,0,e.clientX-b.right), dy=Math.max(b.top-e.clientY,0,e.clientY-b.bottom);
+    if(Math.hypot(dx,dy)<40) flee();
+  });
+}
+
+function localISO(d){const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
+
+function pickDate(){
+  clearRunners(); confetti();
+  app.innerHTML=`<div class="fade">
+    <div class="big">🥳</div>
+    <h1>Waaaaaw! 💖</h1>
+    <p class="sub">Mujhe pata tha 🙈 Ab date pick karo</p>
+    <form id="f" novalidate>
+      <label for="date">Kaunsa din? 📅</label>
+      <input type="date" id="date" min="${localISO(new Date())}" required>
+      <label for="time">Kitne baje? ⏰</label>
+      <input type="time" id="time" value="18:00">
+      <label for="place">Kahan chalein? (optional) 🍕☕</label>
+      <input type="text" id="place" placeholder="Cafe, movie, ice cream… tum batao">
+      <label for="note">Kuch kehna hai? (optional) 💌</label>
+      <textarea id="note" placeholder="Likh do…"></textarea>
+      <div class="err" id="err"></div>
+      <button class="yes send" type="submit" id="sub">Submit 💘</button>
+    </form></div>`;
+  document.getElementById("f").addEventListener("submit",submit);
+}
+
+function fmtDate(v){
+  if(!v)return"";const [y,m,d]=v.split("-").map(Number);
+  return new Date(y,m-1,d).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+function fmtTime(v){
+  if(!v)return"";const [h,m]=v.split(":").map(Number);
+  return new Date(2000,0,1,h,m).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+}
+
+async function submit(e){
+  e.preventDefault();
+  const v=id=>document.getElementById(id).value.trim();
+  const date=v("date"),time=v("time"),place=v("place"),note=v("note");
+  const err=document.getElementById("err");
+  if(!date){err.textContent="Date toh choose karo na 🥺";return}
+  const btn=document.getElementById("sub");btn.disabled=true;btn.textContent="Bhej rahi hu… 💌";
+
+  const data={
+    _subject:"💖 She said YES! Date: "+fmtDate(date),
+    Answer:"YES 😍",
+    Date:fmtDate(date),
+    Time:fmtTime(time)||"—",
+    Place:place||"—",
+    Note:note||"—",
+    "Kitni baar 'nahi' bola":String(noCount),
+    "Button kitni baar bhaga":String(dodges),
+    _template:"box", _captcha:"false"
+  };
+  let sent=false;
+  try{
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),10000);
+    const res=await fetch("https://formsubmit.co/ajax/"+EMAIL,{method:"POST",signal:ctl.signal,
+      headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)});
+    clearTimeout(t);
+    sent=res.ok;
+  }catch(_){sent=false}
+  done(data,sent);
+}
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function done(d,sent){
+  confetti(90);
+  const msg=`Haan chalungi 😍💖\nDate: ${d.Date}\nTime: ${d.Time}\nPlace: ${d.Place}\nNote: ${d.Note}`;
+  const wa=(WHATSAPP?"https://wa.me/"+WHATSAPP:"https://wa.me/")+"?text="+encodeURIComponent(msg);
+  app.innerHTML=`<div class="fade">
+    <div class="big">💑</div>
+    <h1>Yayyy, date fixed! 💕</h1>
+    <p class="sub"><b>${esc(d.Date)}</b>, ${esc(d.Time)}${d.Place!=="—"?" · "+esc(d.Place):""}<br>Ab bas ready rehna 😌✨</p>
+    ${sent?`<p class="small">Tumhara jawab pahunch gaya 💌</p>`:``}
+    <a class="wa" href="${wa}" target="_blank" rel="noopener">${sent?"WhatsApp pe bhi bata do 💬":"WhatsApp pe bhej do 💬"}</a>
+    </div>`;
+}
+
+hearts();
+ask(0);
+}
+</script>
+</body>
+</html>
